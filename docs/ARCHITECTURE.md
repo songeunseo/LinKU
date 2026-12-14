@@ -122,7 +122,9 @@ metadata의 read-modify-write는 Web Locks로 popup과 background 사이에서 �
 ### 공개 공지와 배너
 
 공개 공지는 학교 RSS/HTML source를 직접 읽어 `chrome.storage.local`에 source별로
-캐시합니다. 화면 진입 시 필요한 source만 갱신하고 실패 시 마지막 cache를 유지합니다.
+캐시합니다. popup을 열면 TTL이 지난 source만 갱신하고 실패 시 마지막 cache를 유지합니다.
+최초 동기화 이후 새로 들어온 공지에는 `firstSeenAt`을 기록하고, 카테고리별 확인 시점
+`alertsViewedAt`과 비교해 탭 개수와 새 공지 점을 표시합니다.
 popup이 닫힌 동안 background polling은 하지 않으며 개인 학과 구독도 제공하지 않습니다.
 
 배너는 background CacheStorage의 마지막 정상 JSON·이미지 snapshot을 먼저 반환하고,

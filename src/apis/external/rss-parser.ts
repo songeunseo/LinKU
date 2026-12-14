@@ -9,6 +9,8 @@ const RSS_URLS: Record<RSSAlertCategory, string> = {
   국제: "https://www.konkuk.ac.kr/bbs/konkuk/237/rssList.do",
   학생: "https://www.konkuk.ac.kr/bbs/konkuk/238/rssList.do",
   일반: "https://www.konkuk.ac.kr/bbs/konkuk/240/rssList.do",
+  // 컴퓨터공학부 학과 공지 (https://cse.konkuk.ac.kr/cse/9962/subview.do)
+  컴공: "https://cse.konkuk.ac.kr/bbs/cse/775/rssList.do",
 };
 
 export const RSS_ALERT_PAGE_SIZE = 50;
@@ -19,6 +21,7 @@ const RSS_CATEGORY_START_IDS: Record<RSSAlertCategory, number> = {
   국제: 2001,
   학생: 3001,
   일반: 4001,
+  컴공: 5001,
 };
 
 const getStableAlertId = (link: string, fallbackId: number) => {
@@ -32,7 +35,8 @@ const getStableAlertId = (link: string, fallbackId: number) => {
 const parseRSSToAlerts = (
   xmlText: string,
   category: RSSAlertCategory,
-  startId: number
+  startId: number,
+  baseUrl: string,
 ): GeneralAlert[] => {
   const parser = new DOMParser();
   const xmlDoc = parser.parseFromString(xmlText, "text/xml");
@@ -51,7 +55,7 @@ const parseRSSToAlerts = (
     if (link) {
       try {
         // URL 생성자는 상대/절대 URL을 모두 자연스럽게 처리한다.
-        absoluteUrl = new URL(link, "https://www.konkuk.ac.kr").href;
+        absoluteUrl = new URL(link, baseUrl).href;
       } catch {
         // 실패하면 absoluteUrl은 원래 link를 유지한다.
       }
@@ -106,5 +110,8 @@ export const getAlertsFromRSSPage = async (
     xmlText,
     category,
     RSS_CATEGORY_START_IDS[category] + pageOffset,
+    // Feeds live on different hosts (www vs. department sites), so relative
+    // article links must resolve against the feed's own origin.
+    url.origin,
   );
 };

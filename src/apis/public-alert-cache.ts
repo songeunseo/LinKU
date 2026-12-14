@@ -6,6 +6,7 @@ import type {
 import { recordBreadcrumb } from "@/monitoring";
 import { getErrorLogDetails, warnLog } from "@/utils/logger";
 import { isExpectedNetworkFailure } from "@/utils/networkFailure";
+import { stampFirstSeenAt } from "@/utils/alerts/newAlerts";
 import {
   getAlertsFromRSSPage,
   RSS_ALERT_PAGE_SIZE,
@@ -22,11 +23,12 @@ const PUBLIC_ALERT_SOURCES: AlertCategory[] = [
   "학생",
   "일반",
   "취창업",
+  "컴공",
 ];
 
 const PUBLIC_ALERT_CACHE_TTL_MS = 10 * 60 * 1000;
 
-const PUBLIC_ALERT_CACHE_KEY_PREFIX = "publicAlertCacheV1";
+export const PUBLIC_ALERT_CACHE_KEY_PREFIX = "publicAlertCacheV1";
 const SYNC_ANCHOR_COUNT = 10;
 const MAX_CATCH_UP_PAGES = 100;
 const MAX_CACHED_ALERTS_PER_SOURCE = 500;
@@ -266,12 +268,23 @@ const synchronizeSource = async (
     }
   }
 
-  const mergedItems = mergeAlerts(current?.items || [], fetched);
+  const syncedAt = Date.now();
+  const cachedItems = current?.items || [];
+  const mergedItems = mergeAlerts(
+    cachedItems,
+    stampFirstSeenAt(
+      fetched,
+      new Map(cachedItems.map((alert) => [getPublicAlertKey(alert), alert])),
+      getPublicAlertKey,
+      current?.fetchedAt,
+      syncedAt,
+    ),
+  );
   const anchorStart = Math.max(0, firstPage.length - SYNC_ANCHOR_COUNT);
 
   return {
     items: mergedItems,
-    fetchedAt: Date.now(),
+    fetchedAt: syncedAt,
     syncAnchorKeys: firstPage
       .slice(anchorStart)
       .map(getPublicAlertKey),

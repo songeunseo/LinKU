@@ -1,14 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getAlerts, getCachedAlerts } from "@/apis";
 import type { Alert, AlertCategory } from "@/types/api";
 import { getStorage, setStorage } from "@/utils/chrome";
 import { toast } from "sonner";
 import AlertItem from "./AlertItem";
 import AlertSearch from "./AlertSearch";
+import NewAlertDot from "./NewAlertDot";
 import { Badge } from "@/components/ui/badge";
 import { captureErrorLog } from "@/utils/logger";
 import { sendAlertsView } from "@/utils/analytics";
 import { matchesAlertQuery } from "./alertSearchUtils";
+import { useNewAlertCounts } from "@/hooks/useNewAlertCounts";
+import {
+  advanceViewedAt,
+  ALERTS_VIEWED_AT_KEY,
+  isNewAlert,
+  type AlertsViewedAt,
+} from "@/utils/alerts/newAlerts";
 
 const ALERT_CATEGORY_KEY = "alertCategory";
 
@@ -20,7 +28,15 @@ const categories: { value: AlertCategory | undefined; label: string }[] = [
   { value: "장학", label: "장학" },
   { value: "취창업", label: "취창업" },
   { value: "국제", label: "국제" },
+  { value: "컴공", label: "컴공" },
 ];
+
+// A category saved by an older build may no longer exist (e.g. a renamed
+// source). Restoring it would read an orphaned cache, so fall back to "전체".
+const isKnownCategory = (value: unknown): value is AlertCategory =>
+  categories.some(
+    (category) => category.value !== undefined && category.value === value,
+  );
 
 const Alerts = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -30,6 +46,10 @@ const Alerts = () => {
     AlertCategory | undefined
   >();
   const [searchQuery, setSearchQuery] = useState("");
+  // 탭을 연 시점의 확인 기록. 보는 동안 점이 사라지지 않도록 고정해 둔다.
+  const [initialViewedAt, setInitialViewedAt] = useState<AlertsViewedAt>({});
+  const viewedAtRef = useRef<AlertsViewedAt>({});
+  const newAlertCounts = useNewAlertCounts();
 
   const filteredAlerts = useMemo(
     () => alerts.filter((alert) => matchesAlertQuery(alert, searchQuery)),
@@ -50,7 +70,19 @@ const Alerts = () => {
           toast.error("저장된 공지 설정을 불러오지 못했습니다.");
         }
       }
+      let viewedAt: AlertsViewedAt = {};
+      try {
+        viewedAt =
+          (await getStorage<AlertsViewedAt>(ALERTS_VIEWED_AT_KEY)) ?? {};
+      } catch (error) {
+        captureErrorLog("[Alerts] Failed to restore viewed state:", error);
+      }
       if (cancelled) return;
+      viewedAtRef.current = viewedAt;
+      setInitialViewedAt(viewedAt);
+      if (!isKnownCategory(savedCategory)) {
+        savedCategory = undefined;
+      }
       setSelectedCategory(savedCategory);
       setIsInitialized(true);
       void sendAlertsView("all", savedCategory ?? "전체");
@@ -108,6 +140,16 @@ const Alerts = () => {
     };
   }, [isInitialized, selectedCategory]);
 
+  // 목록에 보여준 공지는 확인한 것으로 저장한다. 다음에 열면 점이 없어진다.
+  useEffect(() => {
+    const next = advanceViewedAt(viewedAtRef.current, alerts);
+    if (next === viewedAtRef.current) return;
+    viewedAtRef.current = next;
+    setStorage({ [ALERTS_VIEWED_AT_KEY]: next }).catch((error) => {
+      captureErrorLog("[Alerts] Failed to persist viewed state:", error);
+    });
+  }, [alerts]);
+
   const handleCategoryChange = async (category: AlertCategory | undefined) => {
     const previousCategory = selectedCategory;
     setSelectedCategory(category);
@@ -143,6 +185,9 @@ const Alerts = () => {
               onClick={() => handleCategoryChange(category.value)}
             >
               {category.label}
+              {category.value && newAlertCounts[category.value] ? (
+                <NewAlertDot />
+              ) : null}
             </Badge>
           ))}
         </div>
@@ -159,6 +204,7 @@ const Alerts = () => {
               <AlertItem
                 key={alert.url || alert.alertId}
                 alert={alert}
+                isNew={isNewAlert(alert, initialViewedAt)}
                 searchQuery={searchQuery}
               />
             ))

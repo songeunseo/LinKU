@@ -3,9 +3,11 @@ import { ExternalLink, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { sendAlertsItemOpen } from "@/utils/analytics";
 import AlertSearchHighlight from "./AlertSearchHighlight";
+import NewAlertDot from "./NewAlertDot";
 
 interface AlertItemProps {
   alert: Alert;
+  isNew?: boolean;
   searchQuery?: string;
 }
 
@@ -17,6 +19,7 @@ const categoryLabels: Record<AlertCategory, string> = {
   "장학": "장학",
   "취창업": "취창업",
   "국제": "국제",
+  "컴공": "컴공",
 };
 
 // 일반 공지 카테고리별 색상
@@ -27,9 +30,10 @@ const categoryColors: Record<AlertCategory, string> = {
   "장학": "bg-yellow-100 text-yellow-700",
   "취창업": "bg-orange-100 text-orange-700",
   "국제": "bg-cyan-100 text-cyan-700",
+  "컴공": "bg-purple-100 text-purple-700",
 };
 
-const AlertItem = ({ alert, searchQuery = "" }: AlertItemProps) => {
+const AlertItem = ({ alert, isNew = false, searchQuery = "" }: AlertItemProps) => {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     const year = date.getFullYear();
@@ -64,10 +68,11 @@ const AlertItem = ({ alert, searchQuery = "" }: AlertItemProps) => {
           )}
         >
           <AlertSearchHighlight
-            text={categoryLabels[alert.category]}
+            text={categoryLabels[alert.category] ?? alert.category ?? ""}
             query={searchQuery}
           />
         </span>
+        {isNew && <NewAlertDot />}
       </div>
 
       {/* 제목 */}

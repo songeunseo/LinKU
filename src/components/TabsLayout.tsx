@@ -4,6 +4,7 @@ import LinkGroup from "./Tabs/LinkGroup";
 import TodoList from "./Tabs/TodoList/TodoList";
 import TodoCountBadge from "./Tabs/TodoList/TodoCountBadge";
 import Alerts from "./Tabs/Alerts/Alerts";
+import NewAlertsBadge from "./Tabs/Alerts/NewAlertsBadge";
 import TimeTable from "./Tabs/TimeTable/TimeTable";
 import { sendTabChange } from "@/utils/analytics";
 import { useSelectedTemplate } from "@/hooks/useSelectedTemplate";
@@ -26,7 +27,10 @@ const TabsLayout = () => {
       <div className="px-3">
         <TabsList className="w-full">
           <TabsTrigger value="LinkGroup">링크모음</TabsTrigger>
-          <TabsTrigger value="Alerts">공지사항</TabsTrigger>
+          <TabsTrigger value="Alerts">
+            <span>공지사항</span>
+            <NewAlertsBadge />
+          </TabsTrigger>
           <TabsTrigger value="TimeTable">시간표</TabsTrigger>
           <TabsTrigger value="TodoList">
             <span>Todo List</span>

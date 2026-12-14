@@ -152,7 +152,7 @@ export interface PreviewableItem {
  * RSS-based alert categories
  * Categories that have RSS feeds
  */
-export type RSSAlertCategory = "학사" | "장학" | "국제" | "학생" | "일반";
+export type RSSAlertCategory = "학사" | "장학" | "국제" | "학생" | "일반" | "컴공";
 
 /**
  * Alert category type for external sources
@@ -168,6 +168,8 @@ export interface GeneralAlert {
   url?: string;
   publishedAt: string;
   isRead?: boolean;
+  /** 최초 동기화 이후 캐시에 처음 들어온 시각(epoch ms). 기준선 공지에는 없다. */
+  firstSeenAt?: number;
 }
 
 export type Alert = GeneralAlert;
