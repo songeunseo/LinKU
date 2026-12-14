@@ -13,12 +13,12 @@ interface TodoItemProps {
 
 const TodoItem = ({ todo, timerEnabled = false, onToggle, onDelete, onClick }: TodoItemProps) => {
   if (todo.type === 'ecampus') {
-    // eCampus Todo - 메인 색상 테두리
+    // eCampus Todo - 검정색 테두리
     const parsed = parseECampusToTimerFormat(todo.dueDate);
 
     return (
       <div
-        className="p-3 border border-main rounded-md hover:bg-gray-50 cursor-pointer transition-colors"
+        className="p-3 border border-black rounded-md hover:bg-gray-50 cursor-pointer transition-colors"
         onClick={onClick}
       >
         <div className="mb-1 flex min-w-0 items-start justify-between gap-2 text-sm font-semibold">

@@ -10,21 +10,21 @@ import TodoItem from "./TodoItem";
 
 const TodoList = () => {
   const {
+    activeTag,
     allTodos,
+    availableTags,
     ecampusError,
     ecampusNeedsLogin,
-    filterMode,
     handleDeleteTodo,
     handleOpenECampusLogin,
-    handleTodoAdded,
     handleTodoItemClick,
     handleToggleTodo,
     isECampusLoading,
     isLoading,
     loginDialogProps,
     sortMethod,
+    setTagFilter,
     timerEnabled,
-    toggleFilterMode,
     toggleSortMethod,
   } = useTodoListData();
 
@@ -44,24 +44,18 @@ const TodoList = () => {
         <div className="space-y-4">
           <TodoControlBar
             sortMethod={sortMethod}
-            filterMode={filterMode}
+            tags={availableTags}
+            activeTag={activeTag}
             todoItems={allTodos}
             onSortMethodChange={toggleSortMethod}
-            onFilterModeChange={toggleFilterMode}
-            onTodoAdded={handleTodoAdded}
+            onTagChange={setTagFilter}
           />
 
           {ecampusNeedsLogin ? (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-amber-900">
-                  eCampus Todo를 보려면 로그인이 필요합니다.
-                </p>
-                <p className="text-xs text-amber-800">
-                  custom Todo는 계속 사용할 수 있고, 필요할 때만 eCampus를
-                  연결하면 됩니다.
-                </p>
-              </div>
+              <p className="text-sm font-medium text-amber-900">
+                eCampus Todo를 보려면 로그인이 필요합니다.
+              </p>
               <Button
                 size="sm"
                 variant="outline"
@@ -79,9 +73,6 @@ const TodoList = () => {
               <p className="text-sm font-medium text-red-700">
                 {ecampusError}
               </p>
-              <p className="mt-1 text-xs text-red-600">
-                custom Todo는 계속 사용할 수 있습니다.
-              </p>
             </div>
           ) : null}
 
@@ -94,21 +85,23 @@ const TodoList = () => {
           ) : null}
 
           {allTodos.length > 0 ? (
-            allTodos.map((item) => (
-              <TodoItem
-                key={item.id}
-                todo={item}
-                timerEnabled={timerEnabled}
-                onToggle={item.type === "custom" ? handleToggleTodo : undefined}
-                onDelete={item.type === "custom" ? handleDeleteTodo : undefined}
-                onClick={
-                  item.type === "ecampus"
-                    ? () =>
-                        handleTodoItemClick(item.kj, item.seq, item.gubun)
-                    : undefined
-                }
-              />
-            ))
+            <div className="space-y-2">
+              {allTodos.map((item) => (
+                <TodoItem
+                  key={item.id}
+                  todo={item}
+                  timerEnabled={timerEnabled}
+                  onToggle={item.type === "custom" ? handleToggleTodo : undefined}
+                  onDelete={item.type === "custom" ? handleDeleteTodo : undefined}
+                  onClick={
+                    item.type === "ecampus"
+                      ? () =>
+                          handleTodoItemClick(item.kj, item.seq, item.gubun)
+                      : undefined
+                  }
+                />
+              ))}
+            </div>
           ) : !isECampusLoading ? (
             <div className="text-base text-center text-muted-foreground space-y-4">
               <p>할 일이 없습니다</p>

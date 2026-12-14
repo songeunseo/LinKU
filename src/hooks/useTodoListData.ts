@@ -34,6 +34,11 @@ import {
   toggleCustomTodo,
 } from "@/utils/todo/customTodo";
 import { getTodoDeadline } from "@/utils/todo/dateFormat";
+import {
+  ALL_TODO_TAG,
+  getAvailableTodoTags,
+  matchesTodoTag,
+} from "@/utils/todo/todoTag";
 
 type LoginResult = string | null;
 
@@ -53,19 +58,26 @@ export function useTodoListData() {
   } = useECampusAuth();
   const {
     sortMethod,
-    filterMode,
+    tagFilter,
     timerEnabled,
     toggleSortMethod,
-    toggleFilterMode,
+    setTagFilter,
   } = useTodoSettings();
 
+  const availableTags = useMemo(
+    () => getAvailableTodoTags([...ecampusTodos, ...customTodos]),
+    [customTodos, ecampusTodos],
+  );
+
+  // 저장된 태그가 지금 목록에 없으면(예: 사라진 "퀴즈") 전체로 보여준다.
+  const activeTag = availableTags.includes(tagFilter)
+    ? tagFilter
+    : ALL_TODO_TAG;
+
   const allTodos: TodoItem[] = useMemo(() => {
-    const filteredTodos =
-      filterMode === "incomplete"
-        ? [...ecampusTodos, ...customTodos].filter(
-            (todo) => todo.type === "ecampus" || !todo.completed,
-          )
-        : [...ecampusTodos, ...customTodos];
+    const filteredTodos = [...ecampusTodos, ...customTodos].filter((todo) =>
+      matchesTodoTag(todo, activeTag),
+    );
 
     return filteredTodos.sort((a, b) => {
       const deadlineA = getTodoDeadline(a);
@@ -75,7 +87,7 @@ export function useTodoListData() {
         ? deadlineA.getTime() - deadlineB.getTime()
         : deadlineB.getTime() - deadlineA.getTime();
     });
-  }, [customTodos, ecampusTodos, filterMode, sortMethod]);
+  }, [activeTag, customTodos, ecampusTodos, sortMethod]);
 
   const updateECampusTodos = useCallback((todos: ECampusTodoItem[]) => {
     setECampusTodos(todos);
@@ -271,12 +283,6 @@ export function useTodoListData() {
     [refreshCustomTodos],
   );
 
-  const handleTodoAdded = useCallback(() => {
-    void refreshCustomTodos().catch((error) => {
-      captureErrorLog("Failed to refresh custom todos after add:", error);
-    });
-  }, [refreshCustomTodos]);
-
   const handleTodoItemClick = useCallback(
     async (kj: string, seq: string, gubun: string) => {
       try {
@@ -303,13 +309,13 @@ export function useTodoListData() {
   );
 
   return {
+    activeTag,
     allTodos,
+    availableTags,
     ecampusError,
     ecampusNeedsLogin,
-    filterMode,
     handleDeleteTodo,
     handleOpenECampusLogin: openLoginModal,
-    handleTodoAdded,
     handleTodoItemClick,
     handleToggleTodo,
     isECampusLoading,
@@ -320,8 +326,8 @@ export function useTodoListData() {
       onLoginSuccess: handleLoginSuccess,
     },
     sortMethod,
+    setTagFilter,
     timerEnabled,
-    toggleFilterMode,
     toggleSortMethod,
   };
 }

@@ -1,49 +1,56 @@
 import { Button } from "@/components/ui/button";
-import { ArrowUpDown, ListFilter } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ArrowUpDown } from "lucide-react";
 import { TodoItem } from "@/types/todo";
-import type { FilterMode, SortMethod } from "@/hooks/useTodoSettings";
-import TodoAddButton from "./TodoAddButton";
+import type { SortMethod } from "@/hooks/useTodoSettings";
 import TodoExportButton from "./TodoExportButton";
 
 interface TodoControlBarProps {
   sortMethod: SortMethod;
-  filterMode: FilterMode;
+  tags: string[];
+  activeTag: string;
   todoItems: TodoItem[];
   onSortMethodChange: () => void;
-  onFilterModeChange: () => void;
-  onTodoAdded: () => void;
+  onTagChange: (tag: string) => void;
 }
 
 /**
  * Todo 목록 상단 제어 바
- * 추가, 필터, 정렬, 복사 버튼을 포함
+ * 태그 필터(전체 / 과제 / 시험 / 온라인강의 ...), 정렬, 복사 버튼을 포함
  */
 const TodoControlBar = ({
   sortMethod,
-  filterMode,
+  tags,
+  activeTag,
   todoItems,
   onSortMethodChange,
-  onFilterModeChange,
-  onTodoAdded,
+  onTagChange,
 }: TodoControlBarProps) => {
   return (
-    <div className="flex justify-between items-center gap-2">
-      <TodoAddButton onSuccess={onTodoAdded} />
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onFilterModeChange}
-          aria-pressed={filterMode === "incomplete"}
-          aria-label={`Todo 필터: ${
-            filterMode === "incomplete" ? "미완료만 표시" : "전체 표시"
-          }`}
-          className="gap-1.5"
-        >
-          <ListFilter className="h-4 w-4" />
-          {filterMode === 'incomplete' ? '미완료' : '전체'}
-        </Button>
+    <div className="flex items-center justify-between gap-2">
+      <div
+        className="flex min-w-0 flex-1 flex-wrap gap-2"
+        role="group"
+        aria-label="Todo 태그 필터"
+      >
+        {tags.map((tag) => (
+          <Badge
+            key={tag}
+            asChild
+            variant={activeTag === tag ? "default" : "outline"}
+            className="cursor-pointer"
+          >
+            <button
+              type="button"
+              aria-pressed={activeTag === tag}
+              onClick={() => onTagChange(tag)}
+            >
+              {tag}
+            </button>
+          </Badge>
+        ))}
+      </div>
+      <div className="flex shrink-0 gap-2">
         <Button
           type="button"
           variant="outline"

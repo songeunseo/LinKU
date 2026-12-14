@@ -3,17 +3,17 @@
  */
 import { useState, useEffect, useCallback } from 'react';
 import { addStorageChangeListener, getStorage, setStorage } from '@/utils/chrome';
+import { ALL_TODO_TAG } from '@/utils/todo/todoTag';
 
 type SortMethod = 'dday-asc' | 'dday-desc';
-type FilterMode = 'all' | 'incomplete';
 
 const SORT_METHOD_KEY = "todoSortMethod";
-const FILTER_MODE_KEY = "todoFilterMode";
+const TAG_FILTER_KEY = "todoTagFilter";
 const TIMER_ENABLED_KEY = "realtimeTimerEnabled";
 
 export function useTodoSettings() {
   const [sortMethod, setSortMethod] = useState<SortMethod>('dday-desc');
-  const [filterMode, setFilterMode] = useState<FilterMode>('incomplete');
+  const [tagFilter, setTagFilterState] = useState<string>(ALL_TODO_TAG);
   const [timerEnabled, setTimerEnabled] = useState(true);
 
   /**
@@ -30,16 +30,16 @@ export function useTodoSettings() {
   }, []);
 
   /**
-   * Load filter mode from storage
+   * Load tag filter from storage
    */
   useEffect(() => {
-    const loadFilterMode = async () => {
-      const saved = await getStorage<FilterMode>(FILTER_MODE_KEY);
-      if (saved) {
-        setFilterMode(saved);
+    const loadTagFilter = async () => {
+      const saved = await getStorage<string>(TAG_FILTER_KEY);
+      if (typeof saved === 'string' && saved) {
+        setTagFilterState(saved);
       }
     };
-    loadFilterMode();
+    loadTagFilter();
   }, []);
 
   /**
@@ -79,22 +79,20 @@ export function useTodoSettings() {
   }, [sortMethod]);
 
   /**
-   * Toggle filter mode
+   * Select tag filter (과제 / 시험 / 온라인강의 ...)
    */
-  const toggleFilterMode = useCallback(async () => {
-    const nextMode: FilterMode =
-      filterMode === 'incomplete' ? 'all' : 'incomplete';
-    setFilterMode(nextMode);
-    await setStorage({ [FILTER_MODE_KEY]: nextMode });
-  }, [filterMode]);
+  const setTagFilter = useCallback(async (tag: string) => {
+    setTagFilterState(tag);
+    await setStorage({ [TAG_FILTER_KEY]: tag });
+  }, []);
 
   return {
     sortMethod,
-    filterMode,
+    tagFilter,
     timerEnabled,
     toggleSortMethod,
-    toggleFilterMode,
+    setTagFilter,
   };
 }
 
-export type { SortMethod, FilterMode };
+export type { SortMethod };
